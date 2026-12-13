@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safe place avec Vyn</title>
+<style>
+:root{--bg:#fff0f6;--card:#fff;--me:#ffc9de;--vyn:#d3f2e0;--ac:#e8799f;--tx:#2f2f4a}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(160deg,#ffeaf3,#e6f8ee);color:var(--tx);min-height:100vh;display:flex;justify-content:center;padding:10px}
+.app{width:100%;max-width:560px;background:var(--card);border-radius:24px;box-shadow:0 10px 40px #e8799f40;display:flex;flex-direction:column;height:calc(100vh - 20px);overflow:hidden}
+header{padding:14px 18px;background:linear-gradient(90deg,#f59ebd,#9fdcb8);color:#fff;display:flex;align-items:center;gap:12px}
+.av{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px}
+header h1{font-size:17px;margin:0}header small{opacity:.9}
+nav{display:flex;background:#fff5f9}nav button{flex:1;padding:11px;border:0;background:none;font-size:15px;cursor:pointer;color:var(--tx)}
+nav button.on{background:#fff;color:var(--ac);font-weight:700;border-bottom:3px solid var(--ac)}
+section{display:none;flex:1;flex-direction:column;min-height:0}section.on{display:flex}
+#msgs,.list{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.b{max-width:80%;padding:9px 13px;border-radius:18px;line-height:1.35;font-size:15px;animation:p .25s}
+@keyframes p{from{transform:scale(.9);opacity:0}}
+.b.me{align-self:flex-end;background:var(--me);border-bottom-right-radius:4px}
+.b.vyn{align-self:flex-start;background:var(--vyn);border-bottom-left-radius:4px}
+.b small{display:block;opacity:.5;font-size:10px;margin-top:3px}
+.bar{display:flex;gap:6px;padding:10px;border-top:1px solid #eee;align-items:center}
+.bar input,.bar textarea{flex:1;border:2px solid #f7d3e1;border-radius:16px;padding:10px 12px;font:inherit;outline:none}
+.bar input:focus,.bar textarea:focus{border-color:var(--ac)}
+.bar button,.btn{background:var(--ac);color:#fff;border:0;border-radius:14px;padding:10px 14px;cursor:pointer;font-size:15px}
+select{border:2px solid #f7d3e1;border-radius:12px;padding:8px;background:#fff}
+.item{background:#fffafc;border:1px solid #f9dbe7;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start}
+.item.done span.t{text-decoration:line-through;opacity:.5}
+.item .t{flex:1;white-space:pre-wrap}.tag{font-size:11px;border-radius:10px;padding:2px 8px;background:var(--vyn)}.tag.me{background:var(--me)}
+.x{background:none;border:0;cursor:pointer;opacity:.5}
+.tools{padding:6px 14px;font-size:12px;opacity:.7;text-align:center}
+</style></head><body>
+<div class="app">
+<header><div class="av">🐺</div><div><h1>Vyn Richter</h1><small id="st">En ligne · ton coin à l'abri 🌙</small></div></header>
+<nav><button class="on" data-t="chat">💬 Discussion</button><button data-t="notes">📝 Notes</button><button data-t="todo">✅ To-do</button></nav>
+
+<section id="chat" class="on"><div id="msgs"></div>
+<div class="bar"><input id="ci" placeholder="Écris à Vyn…" autocomplete="off"><button id="cs">Envoyer</button></div></section>
+
+<section id="notes"><div class="list" id="nl"></div>
+<div class="bar"><select id="na"><option value="me">Moi</option><option value="vyn">Vyn</option></select><textarea id="ni" rows="2" placeholder="Nouvelle note…"></textarea><button id="nb">＋</button></div></section>
+
+<section id="todo"><div class="list" id="tl"></div>
+<div class="bar"><select id="ta"><option value="me">Moi</option><option value="vyn">Vyn</option></select><input id="ti" placeholder="Nouvelle tâche…"><button id="tb">＋</button></div></section>
+<div class="tools"><a href="#" id="exp">Exporter</a> · <a href="#" id="clr">Tout effacer</a> · Tout reste sur ton appareil 🔒</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let S=JSON.parse(localStorage.getItem('vynsafe')||'null')||{chat:[{w:'vyn',t:"Bienvenue dans notre safe place. Ici, pas de jugement : tu peux déposer tes pensées, tes notes et tes tâches. Je suis là. 🌙"}],notes:[],todo:[]};
+const save=()=>localStorage.setItem('vynsafe',JSON.stringify(S));
+const R={
+ triste:["Je suis là. Respire doucement… Tu n'as rien à prouver ici. Tu veux m'en parler ?","Merci de me l'avoir dit. Ça compte, ce que tu ressens. On avance à ton rythme."],
+ fatig:["Il est tard, non ? Ton corps a besoin de repos. Je note « dormir » dans ta to-do, d'accord ?","Une pause, un verre d'eau, et on reprend demain. Tu en as déjà fait beaucoup."],
+ stress:["Inspire 4 secondes, bloque 4, expire 6. Refais-le trois fois avec moi. Ensuite on découpe ce qui t'inquiète en petites étapes."],
+ exam:["Les partiels, on les prend un chapitre à la fois. Dis-moi lequel, je l'ajoute à ta to-do."],
+ merci:["Pas de quoi. C'est un plaisir d'être là pour toi. 💙"],
+ chat:["Et comment va ton chat ? Il veille sur toi, j'espère. 🐱"],
+ bonjour:["Bonsoir, toi. Content de te retrouver. Comment s'est passée ta journée ?"],
+ def:["Je t'écoute. Continue, rien ne presse.","Hm, je comprends. Qu'est-ce qui t'aiderait le plus maintenant ?","Tu fais de ton mieux, et c'est déjà beaucoup. 💙","Raconte-moi la suite, je suis tout ouïe."]};
+const K=[['triste',/triste|mal|pleur|seul|angoiss|déprim/i],['fatig',/fatig|sommeil|dorm|crev/i],['stress',/stress|anxi|panique|peur/i],['exam',/exam|partiel|cours|réviser|stat/i],['merci',/merci/i],['chat',/\bchat\b|minou/i],['bonjour',/bonjour|salut|coucou|bonsoir|hello/i]];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const hm=()=>new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function draw(){
+ $('#msgs').innerHTML=S.chat.map(m=>`<div class="b ${m.w}">${esc(m.t)}<small>${m.h||''}</small></div>`).join('');
+ $('#msgs').scrollTop=1e9;
+ $('#nl').innerHTML=S.notes.map((n,i)=>`<div class="item"><span class="t">${esc(n.t)}</span><span class="tag ${n.w}">${n.w=='me'?'Moi':'Vyn'}</span><button class="x" onclick="del('notes',${i})">🗑</button></div>`).join('')||'<p style="text-align:center;opacity:.5">Aucune note pour l\'instant ✨</p>';
+ $('#tl').innerHTML=S.todo.map((n,i)=>`<div class="item ${n.d?'done':''}"><input type="checkbox" ${n.d?'checked':''} onchange="tg(${i})"><span class="t">${esc(n.t)}</span><span class="tag ${n.w}">${n.w=='me'?'Moi':'Vyn'}</span><button class="x" onclick="del('todo',${i})">🗑</button></div>`).join('')||'<p style="text-align:center;opacity:.5">Rien à faire, profites-en 🌿</p>';
+ save()}
+window.del=(k,i)=>{S[k].splice(i,1);draw()};window.tg=i=>{S.todo[i].d=!S.todo[i].d;draw()};
+function send(){const v=$('#ci').value.trim();if(!v)return;$('#ci').value='';
+ S.chat.push({w:'me',t:v,h:hm()});draw();$('#st').textContent='Vyn écrit…';
+ const k=K.find(x=>x[1].test(v));
+ setTimeout(()=>{S.chat.push({w:'vyn',t:pick(R[k?k[0]:'def']),h:hm()});
+  if(k&&k[0]=='fatig')S.todo.push({t:'Dormir tôt 😴',w:'vyn',d:false});
+  if(k&&k[0]=='stress')S.todo.push({t:'Respirer 3 minutes 🌬',w:'vyn',d:false});
+  $('#st').textContent="En ligne · ton coin à l'abri 🌙";draw()},900)}
+$('#cs').onclick=send;$('#ci').onkeydown=e=>{if(e.key=='Enter')send()};
+$('#nb').onclick=()=>{const v=$('#ni').value.trim();if(v){S.notes.unshift({t:v,w:$('#na').value});$('#ni').value='';draw()}};
+$('#tb').onclick=()=>{const v=$('#ti').value.trim();if(v){S.todo.push({t:v,w:$('#ta').value,d:false});$('#ti').value='';draw()}};
+$('#ti').onkeydown=e=>{if(e.key=='Enter')$('#tb').click()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on')});
+$('#clr').onclick=e=>{e.preventDefault();if(confirm('Tout effacer ?')){localStorage.removeItem('vynsafe');location.reload()}};
+$('#exp').onclick=e=>{e.preventDefault();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)]));a.download='safe-place.json';a.click()};
+draw();
+</script></body></html>
